@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Hurricane Game</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+
+    .screen {
+      display: none;
+      padding: 40px;
+    }
+
+    /* ---------------- WELCOME SCREEN ---------------- */
+
+    #welcomeScreen {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      color: white;
+      background-image: url("https://images.unsplash.com/photo-1500375592092-40eb2168fd21");
+      background-size: cover;
+      background-position: center;
+    }
+
+    #welcomeScreen h1 {
+      font-size: 60px;
+      background: rgba(0,0,0,0.6);
+      padding: 25px;
+      border-radius: 12px;
+    }
+
+    /* ---------------- VALENTINE SCREEN ---------------- */
+
+    #valentineScreen {
+      background-image: url("https://images.unsplash.com/photo-1519681393784-d120267933ba");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      color: white;
+      min-height: 100vh;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      padding: 40px;
+    }
+
+    #valentineScreen::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.55);
+      z-index: 0;
+    }
+
+    #valentineScreen h1,
+    #valentineScreen p,
+    #valentineScreen button {
+      position: relative;
+      z-index: 1;
+    }
+
+    #valentineScreen h1 {
+      font-size: 50px;
+    }
+
+    #valentineScreen p {
+      font-size: 22px;
+      margin-top: 20px;
+    }
+
+    /* ---------------- RULES SCREEN ---------------- */
+
+    #rulesScreen {
+      background-color: #111;
+      color: white;
+      min-height: 100vh;
+    }
+
+    /* ---------------- GAME SCREEN ---------------- */
+
+    #gameScreen {
+      background-color: #f4f4f4;
+      min-height: 100vh;
+    }
+
+    .game-container {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      max-width: 600px;
+      margin: auto;
+      box-shadow: 0 0 15px rgba(0,0,0,0.2);
+    }
+
+    button {
+      display: block;
+      width: 100%;
+      margin: 10px 0;
+      padding: 12px;
+      font-size: 16px;
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+    }
+
+    #animal {
+      font-size: 80px;
+      margin: 10px;
+    }
+
+    #scoreboard {
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    /* ---------------- FINAL SCREEN ---------------- */
+
+    #finalScreen {
+      display: none;
+      background: linear-gradient(to right, #ffcc00, #ff6699);
+      height: 100vh;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-size: 40px;
+    }
+
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+<div id="welcomeScreen">
+  <h1>Welcome home Hurricane 🌪️</h1>
+  <button onclick="goToValentine()">Enter</button>
+</div>
+
+<div id="valentineScreen" class="screen">
+  <h1>❤️ Happy San Valentines Day Georgia! ❤️</h1>
+  <p>Let me express my <em>(infinite)</em> love in my way</p>
+  <button onclick="goToRules()" style="margin-top:30px;">Continue</button>
+</div>
+
+<div id="rulesScreen" class="screen">
+  <h1>Hello and welcome to the game.</h1>
+  <h2>The rules are these:</h2>
+  <p>• You will play 10 rounds.</p>
+  <p>• Each round has one sentence with a missing word.</p>
+  <p>• Choose the correct answer from 4 options.</p>
+  <p>• You get 1 point for each correct answer (I will explain tonight how you can use your precious points)</p>
+  <p>• Cute animals may appear. Please Do Not panic.</p>
+  <button onclick="startGame()">Start Game</button>
+</div>
+
+<div id="gameScreen" class="screen">
+  <div class="game-container">
+    <div id="scoreboard">Score: 0 / 0</div>
+    <h2 id="round"></h2>
+    <p id="sentence"></p>
+    <div id="options"></div>
+    <p id="feedback"></p>
+    <div id="animal"></div>
+    <button id="nextBtn" onclick="nextQuestion()" style="display:none;">Next</button>
+  </div>
+</div>
+
+<div id="finalScreen">
+  🎉 Congratulations you sneaky sausage 🎉
+  <p id="finalScore"></p>
+</div>
+
+<canvas id="confetti"></canvas>
+
+<!-- SOUNDS -->
+<audio id="correctSound" src="Correct.m4a"></audio>
+<audio id="wrongSound" src="Wrong.m4a"></audio>
+
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+
+<script>
+
+(function(){
+  emailjs.init("F8ABFMpZe92sY7Xd6");
+})();
+
+/* ---------------- GAME DATA ---------------- */
+
+const animals = ["🐶","🐵","🦊","🐸","🐼","🦁","🐯","🐷","🐧","🐔"];
+
+const questions = [
+  { sentence: "Almost entirely positive reviews!! A few anomalies complained about _____ etc but should really see the silver lining of rapid weight loss x",
+    options: ["damaged organs","missing kidneys","permanent damage","body dysmorphia"], answer: "missing kidneys" },
+  { sentence: "Do not understand those exits at all - which part of the crossroads you gonna be? I'll stand and _____ ",
+    options: ["sing. Follow the music","shout. Follow the madness","run. Follow the sweat","scream. Follow the noise"], answer: "scream. Follow the noise" },
+  { sentence: " _____ (I was smiling the whole way home).",
+    options: ["Very cute of you Dani","I couldn't agree more","You should have seen me then","Embarrassingly keen Dan"], answer: "Embarrassingly keen Dan" },
+  { sentence: "You can't embarrass _____ I'll beat you. You looking to make a bet?",
+    options: ["Georgia Mae Clarissa Harper","me more than I'll embarrass you","la embarazada","me more than I embarrass myself"], answer: "la embarazada" },
+  { sentence: "Told you I was shit at photos - I'm stood like im about to start  _____ ",
+    options: ["an erotic dance","pissing myself","a bloody irish jig","falling down the stairs"], answer: "a bloody irish jig" },
+  { sentence: "I was tempted to run when you started imitating my supposed _____ , but reckon it paid off to stay",
+    options: ["extremely rounded face","chaotic walking style","funny sounding voice","tongue out pose"], answer: "tongue out pose" },
+  { sentence: "You do have to apologise for the spell you've put on me though. Struggled all day to keep _____.",
+    options: ["focused on work","my clothes on","my hands above the desk","my mental sanity"], answer: "my hands above the desk" },
+  { sentence: "Glad drowsy ball of dough is catching on, upgrade from _____ ;)",
+    options: ["absolute psycopath","ISAs girl","northern earthquake","massively annoying friend"], answer: "massively annoying friend" },
+  { sentence: "They kicked me out of the club when they saw me _____ ... I loved watching you through a crack in the ceiling though x",
+    options: ["dance for you","spike your drink","drunk as a skunk","drink rum straight from the bottle"], answer: "spike your drink" },
+  { sentence: " _____ is my full time job.",
+    options: ["Bumping into bus stops","Naked flamenco dancing","Stalking you","Feeding you with sweet potatoes"], answer: "Stalking you" }
+];
+
+let currentQuestion = 0;
+let score = 0;
+let answered = 0;
+
+function goToValentine() {
+  document.getElementById("welcomeScreen").style.display = "none";
+  document.getElementById("valentineScreen").style.display = "flex";
+}
+
+function goToRules() {
+  document.getElementById("valentineScreen").style.display = "none";
+  document.getElementById("rulesScreen").style.display = "block";
+}
+
+function startGame() {
+  document.getElementById("rulesScreen").style.display = "none";
+  document.getElementById("gameScreen").style.display = "block";
+  loadQuestion();
+}
+
+function loadQuestion() {
+  document.getElementById("animal").innerText = "";
+  document.getElementById("feedback").innerText = "";
+  document.getElementById("nextBtn").style.display = "none";
+
+  document.getElementById("round").innerText =
+    "Round " + (currentQuestion + 1) + " of " + questions.length;
+
+  document.getElementById("sentence").innerText =
+    questions[currentQuestion].sentence;
+
+  const optionsDiv = document.getElementById("options");
+  optionsDiv.innerHTML = "";
+
+  questions[currentQuestion].options.forEach(option => {
+    const btn = document.createElement("button");
+    btn.innerText = option;
+    btn.onclick = () => checkAnswer(option);
+    optionsDiv.appendChild(btn);
+  });
+
+  updateScoreboard();
+}
+
+function checkAnswer(selected) {
+  const correct = questions[currentQuestion].answer;
+  answered++;
+
+  if (selected === correct) {
+    score++;
+    document.getElementById("feedback").innerText = "✅ Correct!";
+    document.getElementById("correctSound").play();
+  } else {
+    document.getElementById("feedback").innerText = "❌ Nein Nein Nein!!!";
+    document.getElementById("wrongSound").play();
+  }
+
+  document.getElementById("animal").innerText =
+    animals[currentQuestion];
+
+  updateScoreboard();
+  document.getElementById("nextBtn").style.display = "block";
+}
+
+function updateScoreboard() {
+  document.getElementById("scoreboard").innerText =
+    "Score: " + score + " / " + answered;
+}
+
+function nextQuestion() {
+  currentQuestion++;
+  if (currentQuestion < questions.length) {
+    loadQuestion();
+  } else {
+    endGame();
+  }
+}
+
+function endGame() {
+  document.getElementById("gameScreen").style.display = "none";
+  document.getElementById("finalScreen").style.display = "flex";
+  document.getElementById("finalScore").innerText =
+    "Final Score: " + score + " / " + questions.length;
+
+  startConfetti();
+}
+
+/* CONFETTI (same as before) */
+
+</script>
+
+</body>
+</html>
